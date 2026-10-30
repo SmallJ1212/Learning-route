@@ -1,0 +1,18 @@
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/
+*.pyc
+
+# Android build outputs and local signing material
+android-test/build/
+android-test/artifacts/
+*.apk
+*.keystore
+
+# Local browser/emulator test artifacts
+.edge-profile-*/
+.mumu-*
+.preview-*
+preview-*.html
+test-*.html

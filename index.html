@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="离线学习任务与小进程管理应用">
+  <title>学习任务</title>
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="src/assets/favicon.svg">
+  <link rel="stylesheet" href="src/css/tokens.css">
+  <link rel="stylesheet" href="src/css/base.css">
+  <link rel="stylesheet" href="src/css/components.css">
+  <link rel="stylesheet" href="src/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <div class="app-shell">
+    <div class="boot-warning" id="boot-warning" role="alert" hidden>
+      <strong>页面脚本未就绪</strong>
+      <span id="boot-warning-message">请通过本地静态服务器访问本项目，详见 README.md。</span>
+    </div>
+
+    <main class="app-main" id="main-content" tabindex="-1">
+      <div class="app-loading" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>正在加载界面…</span>
+      </div>
+    </main>
+  </div>
+
+  <div
+    id="toast-region"
+    class="toast-region"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <noscript>
+    <p class="noscript-message">此应用需要启用 JavaScript 才能显示界面。</p>
+  </noscript>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var warning = document.getElementById('boot-warning');
+      var message = document.getElementById('boot-warning-message');
+
+      function showWarning(text) {
+        if (!warning || !message) {
+          return;
+        }
+        message.textContent = text;
+        warning.hidden = false;
+      }
+
+      if (window.location.protocol === 'file:') {
+        showWarning('当前是通过本地文件直接打开的。浏览器会阻止 ES 模块加载，请按 README.md 使用本地静态服务器访问。');
+        return;
+      }
+
+      window.setTimeout(function () {
+        if (!window.__STUDY_FLOW_BOOTED__) {
+          showWarning('界面脚本未能加载。请确认本地静态服务器已启动，并查看浏览器控制台。');
+        }
+      }, 2500);
+    })();
+  </script>
+  <script type="module" src="src/js/main.js"></script>
+</body>
+</html>

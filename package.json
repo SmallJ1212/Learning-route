@@ -1,0 +1,10 @@
+{
+  "name": "study-task-app",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline learning task and sub-process manager.",
+  "scripts": {
+    "start": "python serve.py"
+  }
+}

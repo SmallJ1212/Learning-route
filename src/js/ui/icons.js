@@ -1,0 +1,74 @@
+const ICONS = Object.freeze({
+  layers: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m12 4 8 4.5-8 4.5-8-4.5L12 4Z"></path>
+      <path d="m4 12 8 4.5 8-4.5"></path>
+      <path d="m4 15.5 8 4.5 8-4.5"></path>
+    </svg>
+  `,
+  plus: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M12 5v14"></path>
+      <path d="M5 12h14"></path>
+    </svg>
+  `,
+  arrowLeft: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m15 18-6-6 6-6"></path>
+    </svg>
+  `,
+  home: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m4 10 8-6 8 6"></path>
+      <path d="M6.5 9v10h11V9"></path>
+      <path d="M10 19v-5h4v5"></path>
+    </svg>
+  `,
+  check: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m5 12.5 4.2 4.2L19 7"></path>
+    </svg>
+  `,
+  more: `
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="5" cy="12" r="1.7"></circle>
+      <circle cx="12" cy="12" r="1.7"></circle>
+      <circle cx="19" cy="12" r="1.7"></circle>
+    </svg>
+  `,
+  edit: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"></path>
+      <path d="m14.5 6.5 3 3"></path>
+    </svg>
+  `,
+  trash: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16"></path>
+      <path d="M9 7V5h6v2"></path>
+      <path d="m6 7 1 13h10l1-13"></path>
+      <path d="M10 11v5"></path>
+      <path d="M14 11v5"></path>
+    </svg>
+  `,
+  close: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="m6 6 12 12"></path>
+      <path d="M18 6 6 18"></path>
+    </svg>
+  `,
+  lock: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="10" width="14" height="10" rx="2"></rect>
+      <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+    </svg>
+  `
+});
+
+export function icon(name, className = "icon") {
+  const wrapper = document.createElement("span");
+  wrapper.className = className;
+  wrapper.setAttribute("aria-hidden", "true");
+  wrapper.innerHTML = ICONS[name] ?? "";
+  return wrapper;
+}
