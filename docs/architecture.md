@@ -10,15 +10,18 @@
 - 末级小进程勾选，不强制顺序
 - 父级递归进度
 - 顶层空任务 100%
+- 首页任务卡片拖动排序并持久化
+- JSON 备份导出/导入
 - 本地持久化
 - 首页卡片、节点页、面包屑、表单、确认框、Toast
+- 移动端 AppBar、底部操作栏、键盘可视区域适配
 - 360px/390px 移动端布局和基础桌面居中布局
 
 ## 目录职责
 
 | 文件/目录 | 职责 |
 |---|---|
-| `index.html` | 应用外壳、公共头部/底部、启动提示、Toast 区域 |
+| `index.html` | 应用外壳、启动提示、Toast 区域 |
 | `src/css/tokens.css` | 设计令牌 |
 | `src/css/base.css` | 重置、应用容器、安全区、响应式、滚动锁 |
 | `src/css/components.css` | 按钮、卡片、进度、表单、弹层、Toast |
@@ -28,10 +31,12 @@
 | `src/js/core/constants.js` | schema 版本、标题长度、存储键 |
 | `src/js/core/store.js` | 运行状态容器 |
 | `src/js/core/storage.js` | localStorage 读写、结构校验、异常备份 |
-| `src/js/core/tree.js` | 树查找、路径、后代计数、任务排序 |
+| `src/js/core/tree.js` | 树查找、路径、后代计数 |
 | `src/js/core/progress.js` | 末级节点进度汇总 |
-| `src/js/core/actions.js` | CRUD 业务动作与保存事务 |
+| `src/js/core/actions.js` | CRUD、排序、导入业务动作与保存事务 |
+| `src/js/ui/backup.js` | JSON 备份生成、解析、浏览器/Android 文件交互 |
 | `src/js/ui/dialog.js` | 表单底部弹层、确认框、动作菜单、焦点管理 |
+| `src/js/ui/sortable.js` | 任务卡片指针拖动排序 |
 | `src/js/ui/toast.js` | 轻提示 |
 | `src/js/ui/progress-view.js` | 进度条视图 |
 | `src/js/ui/dom.js` | 安全 DOM 创建 |
@@ -68,7 +73,8 @@ Node {
 - 新增第一个子节点后，该节点变成父节点，原有 `done` 不再参与计算。
 - 删除最后一个子节点后，该节点重新变成末级节点，并按未完成处理。
 - 第一版不支持移动到其他父级，因此树结构不会产生环。
-- 任务卡片按 `createdAt` 倒序展示；勾选不会改变卡片顺序。
+- 顶层任务卡片顺序就是 `tasks` 数组顺序；新任务置顶，拖拽后更新数组并持久化。
+- 勾选完成状态不会改变任务卡片顺序；只有拖动排序会改变。
 
 ## 进度规则
 
@@ -102,8 +108,10 @@ Node {
 - 写入失败时保留原内存状态，并向用户显示错误
 - 读取时校验完整树结构；解析失败会将原始文本备份到
   `study_tasks_data_corrupt_<timestamp>`，再进入空状态并提示
-- 卸载应用或清除浏览器数据后不可恢复；已确认接受
-- 不做导出/云同步
+- 卸载应用或清除浏览器数据后不可恢复；可先导出 JSON 备份
+- 导出格式包含 `app`、`version`、`exportedAt` 和 `state`
+- 导入时校验格式并整体替换当前任务；导入前必须确认
+- 浏览器使用文件下载/文件选择；Android 测试壳通过 SAF 文件选择器桥接
 
 ## Actions 接口
 
@@ -118,7 +126,12 @@ addChild(parentId, title)
 renameNode(id, title)
 deleteNode(id)
 toggleLeaf(id)
+reorderRootTasks(orderedIds)
+importState(nextState)
 ```
+
+`reorderRootTasks` 校验 ID 集合完整且无重复后，按传入顺序替换 `tasks`。
+`importState` 使用 `normalizeState` 校验备份树，再整体保存。
 
 `getNodeContext(id)` 返回：
 
@@ -178,8 +191,8 @@ toggleLeaf(id)
 - 固定包名和 WebView origin
 - Android 返回键、状态栏、安全区、软键盘专项适配
 - 离线、强制停止、升级安装后的真机验证
-- 可选的数据导出/导入
-- 可选的拖拽排序、移动节点、搜索、归档等
+- 可选的小进程排序、移动节点、搜索、归档等
+- 导出/导入的真机文件选择器回归
 
 ## 明确不做的内容
 
@@ -187,5 +200,4 @@ toggleLeaf(id)
 - 第三方 API、CDN、远程字体
 - 通知、提醒、桌面小组件
 - 复杂流程图、依赖关系、多级权限
-- 第一版导出/导入
 - 自动归档已完成任务

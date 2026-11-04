@@ -8,6 +8,8 @@
 - App 内启动仅监听 `127.0.0.1:8765` 的静态服务器
 - 因此 `localStorage` 的 origin 固定，ES Modules 也能正常加载
 - 不依赖电脑上的 8080 服务器
+- 自带书本/检查清单应用图标（普通 + Android 8+ 自适应图标）
+- 通过 `AndroidBackup` JS 桥接调用系统文件选择器，支持导出/导入 JSON 备份
 
 ## 已验证结果
 
@@ -40,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File .\build-test-apk.ps1
 android-test/build/studyflow-test.apk
 ```
 
-> Windows 版 aapt2 会把 assets 路径写成反斜杠。构建脚本因此先在纯 ASCII 临时目录中构建，再用 `pack-apk.py` 以正斜杠路径写入 `assets/www/...` 和 `classes.dex`。
+> Windows 版 aapt2 会把 assets 路径写成反斜杠。构建脚本因此先在纯 ASCII 临时目录中构建，再用 `pack-apk.py` 以正斜杠路径写入 `assets/www/...` 和 `classes.dex`。图标资源位于 `android-test/res/`，构建时会用 aapt2 编译。
 
 调试签名固定保存在本地的 `android-test/build/debug.keystore`，后续重新构建可直接覆盖安装，不需要卸载。`android-test/build/` 与签名文件已被 `.gitignore` 忽略，不会提交到远程仓库。
 

@@ -39,6 +39,9 @@ $wwwDir = Join-Path $stageRoot "assets\www"
 $classesDir = Join-Path $buildDir "classes"
 $dexDir = Join-Path $buildDir "dex"
 $srcDir = Join-Path $stageRoot "src"
+$resDir = Join-Path $testRoot "res"
+$stageResDir = Join-Path $stageRoot "res"
+$compiledRes = Join-Path $buildDir "compiled-res.zip"
 $manifest = Join-Path $stageRoot "AndroidManifest.xml"
 $unsignedApk = Join-Path $buildDir "studyflow-test-unsigned.apk"
 $alignedApk = Join-Path $buildDir "studyflow-test-aligned.apk"
@@ -52,6 +55,7 @@ foreach ($dir in @($stageRoot, $buildDir, $wwwDir, $classesDir, $dexDir, $finalD
 
 Copy-Item -LiteralPath (Join-Path $testRoot "AndroidManifest.xml") -Destination $manifest
 Copy-Item -LiteralPath (Join-Path $testRoot "src") -Destination $srcDir -Recurse
+Copy-Item -LiteralPath $resDir -Destination $stageResDir -Recurse
 Copy-Item -LiteralPath (Join-Path $projectRoot "index.html") -Destination $wwwDir
 Copy-Item -LiteralPath (Join-Path $projectRoot "favicon.ico") -Destination $wwwDir
 Copy-Item -LiteralPath (Join-Path $projectRoot "src") -Destination (Join-Path $wwwDir "src") -Recurse
@@ -63,15 +67,21 @@ Write-Output "Compiling Java..."
 & $javac -encoding UTF-8 -source 8 -target 8 -classpath $androidJar -d $classesDir $javaFiles
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
+Write-Output "Compiling Android resources..."
+& $aapt2 compile --dir $stageResDir -o $compiledRes
+if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
+
 Write-Output "Linking APK resources and assets..."
 & $aapt2 link `
   -o $unsignedApk `
   -I $androidJar `
   --manifest $manifest `
+  -R $compiledRes `
+  --auto-add-overlay `
   --min-sdk-version 23 `
   --target-sdk-version 34 `
-  --version-code 1 `
-  --version-name 0.1.0
+  --version-code 2 `
+  --version-name 0.2.0
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 Write-Output "Dexing Java classes..."

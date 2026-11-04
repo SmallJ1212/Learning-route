@@ -1,16 +1,21 @@
 package com.smallj.studyflow.test;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONObject;
 
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -29,8 +34,11 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final int APP_PORT = 8765;
+    private static final int REQUEST_EXPORT_BACKUP = 1001;
+    private static final int REQUEST_IMPORT_BACKUP = 1002;
     private WebView webView;
     private AssetServer assetServer;
+    private String pendingExportContent;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,6 +77,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
         WebView.setWebContentsDebuggingEnabled(true);
         setContentView(webView);
 
@@ -100,6 +109,99 @@ public class MainActivity extends Activity {
         }
 
         super.onBackPressed();
+    }
+
+    private final class BackupBridge {
+        @JavascriptInterface
+        public void exportBackup(String fileName, String content) {
+            runOnUiThread(() -> {
+                pendingExportContent = content;
+
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                startActivityForResult(intent, REQUEST_EXPORT_BACKUP);
+            });
+        }
+
+        @JavascriptInterface
+        public void importBackup() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                startActivityForResult(intent, REQUEST_IMPORT_BACKUP);
+            });
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_EXPORT_BACKUP) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri uri = data.getData();
+
+                try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                    if (output == null || pendingExportContent == null) {
+                        throw new IOException("无法打开目标文件");
+                    }
+
+                    output.write(pendingExportContent.getBytes(StandardCharsets.UTF_8));
+                    Toast.makeText(this, "备份已保存", Toast.LENGTH_SHORT).show();
+                } catch (IOException error) {
+                    Toast.makeText(this, "备份保存失败", Toast.LENGTH_SHORT).show();
+                } finally {
+                    pendingExportContent = null;
+                }
+            }
+
+            return;
+        }
+
+        if (requestCode == REQUEST_IMPORT_BACKUP) {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+                webView.post(() -> webView.evaluateJavascript(
+                        "window.__studyFlowBackupCallback && window.__studyFlowBackupCallback(null);",
+                        null
+                ));
+                return;
+            }
+
+            try (InputStream input = getContentResolver().openInputStream(data.getData())) {
+                if (input == null) {
+                    throw new IOException("无法读取备份文件");
+                }
+
+                String text = new String(readStream(input), StandardCharsets.UTF_8);
+                webView.post(() -> webView.evaluateJavascript(
+                        "window.__studyFlowBackupCallback && window.__studyFlowBackupCallback("
+                                + JSONObject.quote(text)
+                                + ");",
+                        null
+                ));
+            } catch (IOException error) {
+                Toast.makeText(this, "读取备份失败", Toast.LENGTH_SHORT).show();
+                webView.post(() -> webView.evaluateJavascript(
+                        "window.__studyFlowBackupCallback && window.__studyFlowBackupCallback(null);",
+                        null
+                ));
+            }
+        }
+    }
+
+    private static byte[] readStream(InputStream input) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+
+        while ((read = input.read(buffer)) != -1) {
+            output.write(buffer, 0, read);
+        }
+
+        return output.toByteArray();
     }
 
     @Override

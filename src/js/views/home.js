@@ -1,5 +1,10 @@
 import { summarizeNode } from "../core/progress.js";
-import { countDescendants, sortTasksNewestFirst } from "../core/tree.js";
+import { countDescendants } from "../core/tree.js";
+import {
+  exportBackup,
+  parseBackupJson,
+  pickBackupText
+} from "../ui/backup.js";
 import {
   openActionSheet,
   openConfirmDialog,
@@ -8,6 +13,7 @@ import {
 import { el } from "../ui/dom.js";
 import { icon } from "../ui/icons.js";
 import { renderProgress } from "../ui/progress-view.js";
+import { attachTaskSorting } from "../ui/sortable.js";
 
 function taskHref(id) {
   return `#/node/${encodeURIComponent(id)}`;
@@ -35,23 +41,56 @@ function renderAppBar() {
       el("span", {
         className: "appbar__mark",
         attrs: { "aria-hidden": "true" }
-      }, [icon("layers")]),
+      }, [icon("bookCheck")]),
       el("h1", {
         className: "appbar__title",
         text: "学习任务",
         attrs: { id: "home-title" }
       })
+    ]),
+    el("div", { className: "appbar__actions" }, [
+      el(
+        "button",
+        {
+          className: "icon-button",
+          attrs: {
+            type: "button",
+            "data-action": "app-menu",
+            "aria-haspopup": "dialog",
+            "aria-label": "打开数据管理菜单"
+          }
+        },
+        [icon("more")]
+      )
     ])
   ]);
 }
 
-function renderTaskCard(task) {
+function renderTaskCard(task, { sortable }) {
   const summary = summarizeNode(task, { isRoot: true });
   const progressText = describeTaskProgress(summary);
   const card = el("article", {
-    className: "card task-card",
+    className: `card task-card${sortable ? " task-card--sortable" : ""}`,
     attrs: { "data-task-id": task.id }
   });
+
+  if (sortable) {
+    card.append(
+      el(
+        "button",
+        {
+          className: "drag-handle",
+          attrs: {
+            type: "button",
+            "data-drag-handle": "",
+            "aria-label": `拖动排序：${task.title}`,
+            title: "拖动排序"
+          }
+        },
+        [icon("grip")]
+      )
+    );
+  }
 
   const link = el(
     "a",
@@ -195,6 +234,70 @@ function openTaskMenu(app, task) {
   });
 }
 
+async function openExport(app) {
+  try {
+    const result = await exportBackup(app.store.getState());
+    app.toast(
+      result.native ? "请选择备份保存位置" : "备份文件已下载",
+      { tone: "success", duration: 2800 }
+    );
+  } catch (error) {
+    app.toast(error?.message ?? "导出失败，请重试。", {
+      tone: "danger"
+    });
+  }
+}
+
+async function openImport(app) {
+  try {
+    const picked = await pickBackupText();
+
+    if (!picked) {
+      return;
+    }
+
+    if (picked.error) {
+      throw picked.error;
+    }
+
+    const { state } = parseBackupJson(picked.text);
+    const currentCount = app.store.getState().tasks.length;
+
+    openConfirmDialog({
+      title: "导入备份？",
+      message: `将用备份中的 ${state.tasks.length} 个任务替换当前的 ${currentCount} 个任务，此操作无法撤销。`,
+      confirmLabel: "导入",
+      onConfirm: () => app.actions.importState(state),
+      onSuccess: () => {
+        app.toast("备份已导入", { tone: "success" });
+        app.refresh({ focusSelector: "#home-title" });
+      }
+    });
+  } catch (error) {
+    app.toast(error?.message ?? "导入失败，请检查备份文件。", {
+      tone: "danger"
+    });
+  }
+}
+
+function openAppMenu(app) {
+  openActionSheet({
+    title: "数据管理",
+    actions: [
+      {
+        label: "导出数据",
+        iconName: "download",
+        onSelect: () => openExport(app)
+      },
+      {
+        label: "导入数据",
+        iconName: "upload",
+        onSelect: () => openImport(app)
+      }
+    ]
+  });
+}
+
 /**
  * @param {{
  *   app: {
@@ -206,7 +309,7 @@ function openTaskMenu(app, task) {
  * }} options
  */
 export function renderHome({ app }) {
-  const tasks = sortTasksNewestFirst(app.store.getState().tasks);
+  const tasks = app.store.getState().tasks;
   const page = el("section", {
     className: "page home-page",
     attrs: { "aria-labelledby": "home-title" }
@@ -227,7 +330,9 @@ export function renderHome({ app }) {
       el(
         "div",
         { className: "task-list" },
-        tasks.map((task) => renderTaskCard(task))
+        tasks.map((task) =>
+          renderTaskCard(task, { sortable: tasks.length > 1 })
+        )
       ),
       renderLocalNote()
     );
@@ -252,6 +357,27 @@ export function renderHome({ app }) {
     );
   }
 
+  if (tasks.length > 1) {
+    attachTaskSorting(content.querySelector(".task-list"), {
+      onReorder: (orderedIds) => {
+        try {
+          app.actions.reorderRootTasks(orderedIds);
+        } catch (error) {
+          app.toast(error?.message ?? "排序保存失败。", {
+            tone: "danger"
+          });
+          app.refresh();
+        }
+      },
+      onError: (error) => {
+        app.toast(error?.message ?? "排序保存失败。", {
+          tone: "danger"
+        });
+        app.refresh();
+      }
+    });
+  }
+
   page.addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-action]");
 
@@ -263,6 +389,11 @@ export function renderHome({ app }) {
 
     if (action === "create-task") {
       openCreateTask(app);
+      return;
+    }
+
+    if (action === "app-menu") {
+      openAppMenu(app);
       return;
     }
 

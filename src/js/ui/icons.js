@@ -62,6 +62,37 @@ const ICONS = Object.freeze({
       <rect x="5" y="10" width="14" height="10" rx="2"></rect>
       <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
     </svg>
+  `,
+  bookCheck: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 19V7.5A2.5 2.5 0 0 1 7.5 5H19v12.5A2.5 2.5 0 0 1 16.5 20H5Z"></path>
+      <path d="M5 17.5h11.5"></path>
+      <path d="m9 11 2 2 4-4"></path>
+    </svg>
+  `,
+  grip: `
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="9" cy="7" r="1.5"></circle>
+      <circle cx="15" cy="7" r="1.5"></circle>
+      <circle cx="9" cy="12" r="1.5"></circle>
+      <circle cx="15" cy="12" r="1.5"></circle>
+      <circle cx="9" cy="17" r="1.5"></circle>
+      <circle cx="15" cy="17" r="1.5"></circle>
+    </svg>
+  `,
+  download: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4v11"></path>
+      <path d="m7.5 10.5 4.5 4.5 4.5-4.5"></path>
+      <path d="M5 19h14"></path>
+    </svg>
+  `,
+  upload: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 16V5"></path>
+      <path d="m7.5 9.5 4.5-4.5 4.5 4.5"></path>
+      <path d="M5 19h14"></path>
+    </svg>
   `
 });
 

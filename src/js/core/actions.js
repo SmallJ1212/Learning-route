@@ -1,7 +1,10 @@
 import { MAX_TITLE_LENGTH } from "./constants.js";
 import { summarizeNode } from "./progress.js";
 import { cloneState, countDescendants, findNode } from "./tree.js";
-import { storage as defaultStorage } from "./storage.js";
+import {
+  normalizeState,
+  storage as defaultStorage
+} from "./storage.js";
 
 export class ActionError extends Error {
   constructor(message, cause) {
@@ -179,6 +182,53 @@ export function createActions({ store, storage = defaultStorage } = {}) {
     };
   }
 
+  function reorderRootTasks(orderedIds) {
+    const state = getState();
+
+    if (!Array.isArray(orderedIds)) {
+      throw new ActionError("排序数据无效。");
+    }
+
+    if (orderedIds.length !== state.tasks.length) {
+      throw new ActionError("排序数据不完整。");
+    }
+
+    const taskMap = new Map(state.tasks.map((task) => [task.id, task]));
+    const seen = new Set();
+
+    for (const id of orderedIds) {
+      if (!taskMap.has(id) || seen.has(id)) {
+        throw new ActionError("排序数据无效。");
+      }
+
+      seen.add(id);
+    }
+
+    const nextState = {
+      ...state,
+      tasks: orderedIds.map((id) => taskMap.get(id))
+    };
+    commit(nextState);
+
+    return nextState.tasks;
+  }
+
+  function importState(nextState) {
+    let normalized;
+
+    try {
+      normalized = normalizeState(nextState);
+    } catch (error) {
+      throw new ActionError(
+        error?.message ?? "备份数据无效，无法导入。",
+        error
+      );
+    }
+
+    commit(normalized);
+    return normalized;
+  }
+
   function toggleLeaf(id) {
     const nextState = cloneState(getState());
     const found = findNode(nextState.tasks, id);
@@ -210,6 +260,8 @@ export function createActions({ store, storage = defaultStorage } = {}) {
     addChild,
     renameNode,
     deleteNode,
-    toggleLeaf
+    toggleLeaf,
+    reorderRootTasks,
+    importState
   });
 }

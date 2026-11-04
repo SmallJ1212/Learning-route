@@ -47,6 +47,68 @@
   text-decoration: none;
 }
 
+.task-card--sortable .task-card__link {
+  padding-left: 2.75rem;
+}
+
+.drag-handle {
+  position: absolute;
+  top: 50%;
+  left: 0.125rem;
+  z-index: 2;
+  display: grid;
+  width: 2.25rem;
+  height: 3rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  transform: translateY(-50%);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.drag-handle .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+  color: var(--color-primary);
+}
+
+body.is-sorting {
+  user-select: none;
+  cursor: grabbing;
+}
+
+body.is-sorting .task-card:not(.sort-ghost) {
+  transition: none;
+}
+
+.sort-placeholder {
+  border: 1.5px dashed var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+}
+
+.sort-ghost {
+  position: fixed;
+  z-index: 300;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  opacity: 0.97;
+  box-shadow:
+    0 18px 40px -18px rgba(15, 23, 42, 0.55),
+    0 1px 3px rgba(15, 23, 42, 0.12);
+  pointer-events: none;
+}
+
 .task-card__title {
   padding-right: 0.25rem;
   overflow: hidden;

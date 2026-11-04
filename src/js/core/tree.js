@@ -97,22 +97,3 @@ export function countDescendants(node) {
 export function isLeaf(node) {
   return node.children.length === 0;
 }
-
-/**
- * Stable newest-first ordering for top-level task cards.
- *
- * @param {any[]} tasks
- * @returns {any[]}
- */
-export function sortTasksNewestFirst(tasks) {
-  return tasks
-    .map((task, index) => ({ task, index }))
-    .sort((left, right) => {
-      const byDate = String(right.task.createdAt).localeCompare(
-        String(left.task.createdAt)
-      );
-
-      return byDate !== 0 ? byDate : left.index - right.index;
-    })
-    .map(({ task }) => task);
-}
