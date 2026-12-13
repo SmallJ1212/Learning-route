@@ -242,7 +242,7 @@ export function createActions({ store, storage = defaultStorage } = {}) {
     }
 
     if (found.parent === null) {
-      throw new ActionError("空任务按已完成显示，不能直接勾选。");
+      throw new ActionError("空路径还没有步骤，不能直接勾选。");
     }
 
     found.node.done = !found.node.done;

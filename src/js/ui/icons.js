@@ -63,6 +63,16 @@ const ICONS = Object.freeze({
       <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
     </svg>
   `,
+  award: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 4h8v4a4 4 0 0 1-8 0V4Z"></path>
+      <path d="M8 6H5v2a3 3 0 0 0 3 3"></path>
+      <path d="M16 6h3v2a3 3 0 0 1-3 3"></path>
+      <path d="M12 12v5"></path>
+      <path d="M9 21h6"></path>
+      <path d="M10 17h4v4h-4z"></path>
+    </svg>
+  `,
   bookCheck: `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M5 19V7.5A2.5 2.5 0 0 1 7.5 5H19v12.5A2.5 2.5 0 0 1 16.5 20H5Z"></path>

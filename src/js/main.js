@@ -32,12 +32,12 @@ router = createRouter({
   routes: [
     {
       path: "/",
-      title: "学习任务",
+      title: "学习路径",
       render: () => renderHome({ app })
     },
     {
       path: "/node/:id",
-      title: "任务节点",
+      title: "路径详情",
       render: ({ params }) => renderNode({ app, nodeId: params.id })
     }
   ],

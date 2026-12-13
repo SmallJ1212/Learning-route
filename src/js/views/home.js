@@ -1,3 +1,4 @@
+import { summarizeJourney, findNextStep } from "../core/insights.js";
 import { summarizeNode } from "../core/progress.js";
 import { countDescendants } from "../core/tree.js";
 import {
@@ -12,7 +13,6 @@ import {
 } from "../ui/dialog.js";
 import { el } from "../ui/dom.js";
 import { icon } from "../ui/icons.js";
-import { renderProgress } from "../ui/progress-view.js";
 import { attachTaskSorting } from "../ui/sortable.js";
 
 function taskHref(id) {
@@ -20,35 +20,39 @@ function taskHref(id) {
 }
 
 function taskFocusSelector(id) {
-  return `[data-task-id="${id.replace(/"/g, '\\"')}"] .task-card__link`;
-}
-
-function describeTaskProgress(summary) {
-  if (summary.mode === "empty-root") {
-    return "已完成 · 暂无小进程";
-  }
-
-  if (summary.remaining === 0) {
-    return `已完成 · 共 ${summary.total} 个末级步骤`;
-  }
-
-  return `剩余 ${summary.remaining} 项 · 已完成 ${summary.completed}/${summary.total}`;
+  return `[data-task-id="${id.replace(/"/g, '\\"')}"] .path-card__link`;
 }
 
 function renderAppBar() {
   return el("header", { className: "mobile-appbar" }, [
     el("div", { className: "appbar__identity" }, [
-      el("span", {
-        className: "appbar__mark",
-        attrs: { "aria-hidden": "true" }
-      }, [icon("bookCheck")]),
+      el(
+        "span",
+        {
+          className: "appbar__mark",
+          attrs: { "aria-hidden": "true" }
+        },
+        [icon("bookCheck")]
+      ),
       el("h1", {
         className: "appbar__title",
-        text: "学习任务",
+        text: "学习路径",
         attrs: { id: "home-title" }
       })
     ]),
     el("div", { className: "appbar__actions" }, [
+      el(
+        "button",
+        {
+          className: "icon-button appbar__add",
+          attrs: {
+            type: "button",
+            "data-action": "create-task",
+            "aria-label": "新建学习路径"
+          }
+        },
+        [icon("plus")]
+      ),
       el(
         "button",
         {
@@ -66,13 +70,206 @@ function renderAppBar() {
   ]);
 }
 
-function renderTaskCard(task, { sortable }) {
+function renderOverallRing(percent, hasSteps) {
+  const ring = el("div", {
+    className: `completion-ring${hasSteps && percent === 100 ? " is-complete" : ""}`,
+    attrs: {
+      role: "img",
+      "aria-label": `总完成度 ${percent}%`
+    }
+  });
+  ring.style.setProperty("--value", String(percent));
+  ring.append(
+    el("div", { className: "completion-ring__inner" }, [
+      el("strong", { className: "completion-ring__value" }, [
+        String(percent),
+        el("small", { text: "%" })
+      ]),
+      el("span", {
+        className: "completion-ring__label",
+        text: "总完成度"
+      })
+    ])
+  );
+  return ring;
+}
+
+function renderJourneyHero(insights) {
+  return el("section", {
+    className: "journey-hero",
+    attrs: { "aria-labelledby": "journey-title" }
+  }, [
+    el("div", { className: "journey-hero__copy" }, [
+      el("p", { className: "eyebrow" }, [
+        el("span", {
+          className: "eyebrow__dot",
+          attrs: { "aria-hidden": "true" }
+        }),
+        el("span", { text: "学习总览" })
+      ]),
+      el("h2", {
+        className: "journey-hero__title",
+        text: "学习进度",
+        attrs: { id: "journey-title" }
+      }),
+      el("p", {
+        className: "journey-hero__meta",
+        text: `${insights.totalPaths} 条路径 · ${insights.totalSteps} 个步骤`
+      })
+    ]),
+    renderOverallRing(insights.overallPercent, insights.totalSteps > 0)
+  ]);
+}
+
+function renderStatTile(label, value, unit = "", accent = false) {
+  return el(
+    "div",
+    { className: `stat-tile${accent ? " stat-tile--accent" : ""}` },
+    [
+      el("span", { className: "stat-tile__label", text: label }),
+      el("strong", { className: "stat-tile__value" }, [
+        String(value),
+        unit ? el("small", { text: unit }) : null
+      ])
+    ]
+  );
+}
+
+function renderStats(insights) {
+  return el(
+    "section",
+    {
+      className: "journey-stats",
+      attrs: { "aria-label": "学习成果统计" }
+    },
+    [
+      renderStatTile("进行中", insights.activePaths, " 条"),
+      renderStatTile("已完成", insights.completedPaths, " 条"),
+      renderStatTile(
+        "已点亮",
+        insights.completedSteps,
+        ` / ${insights.totalSteps}`,
+        true
+      )
+    ]
+  );
+}
+
+function pathCopy(task, summary, nextStep) {
+  if (summary.mode === "empty-root") {
+    return {
+      next: "添加第一个步骤",
+      meta: "0 个步骤",
+      cta: "添加"
+    };
+  }
+
+  if (summary.remaining === 0) {
+    return {
+      next: "路径已完成，回看你的成果",
+      meta: `全部 ${summary.total} 步完成`,
+      cta: "回看"
+    };
+  }
+
+  return {
+    next: nextStep ? `下一步 · ${nextStep.title}` : "继续完成剩余步骤",
+    meta: `${summary.completed}/${summary.total} 步已完成`,
+    cta: "继续"
+  };
+}
+
+function renderPathCard(task, index, { sortable }) {
   const summary = summarizeNode(task, { isRoot: true });
-  const progressText = describeTaskProgress(summary);
+  const nextStep = findNextStep(task);
+  const copy = pathCopy(task, summary, nextStep);
+  const isDone = summary.mode !== "empty-root" && summary.remaining === 0;
+  const isEmpty = summary.mode === "empty-root";
   const card = el("article", {
-    className: `card task-card${sortable ? " task-card--sortable" : ""}`,
+    className: `card path-card${
+      isDone ? " path-card--done" : ""
+    }${isEmpty ? " path-card--empty" : ""}`,
     attrs: { "data-task-id": task.id }
   });
+
+  card.append(
+    el("span", {
+      className: "path-card__index",
+      text: String(index + 1).padStart(2, "0"),
+      attrs: { "aria-hidden": "true" }
+    })
+  );
+
+  const bar = el(
+    "div",
+    {
+      className: "path-card__bar",
+      attrs: {
+        role: "progressbar",
+        "aria-label": `${task.title} 的完成度`,
+        "aria-valuemin": "0",
+        "aria-valuemax": "100",
+        "aria-valuenow": String(summary.percent)
+      }
+    },
+    [
+      el("div", {
+        className: "path-card__fill",
+        attrs: { style: `width: ${summary.percent}%` }
+      })
+    ]
+  );
+
+  const link = el(
+    "a",
+    {
+      className: "path-card__link",
+      attrs: {
+        href: taskHref(task.id),
+        "aria-label": `打开学习路径：${task.title}；完成度 ${summary.percent}%；${copy.next}`
+      }
+    },
+    [
+      el("div", { className: "path-card__head" }, [
+        el("div", { className: "path-card__titles" }, [
+          el("h3", {
+            className: "path-card__title",
+            text: task.title
+          }),
+          el("p", {
+            className: "path-card__next",
+            text: copy.next
+          })
+        ]),
+        el("span", { className: "path-card__percent" }, [
+          String(summary.percent),
+          el("small", { text: "%" })
+        ])
+      ]),
+      bar,
+      el("div", { className: "path-card__foot" }, [
+        el("span", { className: "path-card__meta", text: copy.meta }),
+        el("span", { className: "path-card__cta", text: copy.cta })
+      ])
+    ]
+  );
+
+  const menuButton = el(
+    "button",
+    {
+      className: "icon-button path-card__menu",
+      attrs: {
+        type: "button",
+        "data-action": "task-menu",
+        "data-id": task.id,
+        "aria-haspopup": "dialog",
+        "aria-label": `打开“${task.title}”的操作菜单`
+      }
+    },
+    [icon("more")]
+  );
+
+  card.append(link, menuButton);
 
   if (sortable) {
     card.append(
@@ -92,63 +289,125 @@ function renderTaskCard(task, { sortable }) {
     );
   }
 
-  const link = el(
-    "a",
-    {
-      className: "task-card__link",
-      attrs: {
-        href: taskHref(task.id),
-        "aria-label": `打开任务：${task.title}；${progressText}`
-      }
-    },
-    [
-      el("h2", {
-        className: "task-card__title",
-        text: task.title
-      }),
-      renderProgress(summary, {
-        label: `${task.title} 的学习进度`,
-        metaLeft: progressText
-      })
-    ]
-  );
-
-  const menuButton = el(
-    "button",
-    {
-      className: "icon-button task-card__menu",
-      attrs: {
-        type: "button",
-        "data-action": "task-menu",
-        "data-id": task.id,
-        "aria-haspopup": "dialog",
-        "aria-label": `打开“${task.title}”的操作菜单`
-      }
-    },
-    [icon("more")]
-  );
-
-  card.append(link, menuButton);
   return card;
 }
 
-function renderEmptyState() {
+function renderPathSection(tasks) {
   return el(
     "section",
     {
-      className: "card empty-state empty-state--compact",
+      className: "path-section",
+      attrs: { "aria-labelledby": "paths-title" }
+    },
+    [
+      el("div", { className: "section-head" }, [
+        el("h2", {
+          className: "section-title",
+          text: "我的学习路径",
+          attrs: { id: "paths-title" }
+        }),
+        el("span", {
+          className: "section-meta",
+          text: tasks.length > 1 ? "拖动排序" : `共 ${tasks.length} 条`
+        })
+      ]),
+      tasks.length === 0
+        ? el("p", {
+            className: "path-empty card",
+            text: "当前没有进行中的路径。"
+          })
+        : el(
+            "div",
+            { className: "path-list" },
+            tasks.map((task, index) =>
+              renderPathCard(task, index, { sortable: tasks.length > 1 })
+            )
+          )
+    ]
+  );
+}
+
+function renderResultsSection(completedTasks, insights) {
+  const section = el("section", {
+    className: "results-section",
+    attrs: { "aria-labelledby": "results-title" }
+  });
+
+  section.append(
+    el("div", { className: "section-head" }, [
+      el("h2", {
+        className: "section-title",
+        text: "成果",
+        attrs: { id: "results-title" }
+      }),
+      el("span", {
+        className: "section-meta",
+        text: `${completedTasks.length} 条已完成`
+      })
+    ])
+  );
+
+  if (completedTasks.length === 0) {
+    section.append(
+      el("p", {
+        className: "results-empty",
+        text: "完成路径后会显示在这里。"
+      })
+    );
+    return section;
+  }
+
+  section.append(
+    el("p", {
+      className: "results-summary",
+      text: `已完成 ${completedTasks.length} 条路径 · 点亮 ${insights.completedSteps} 个步骤`
+    }),
+    el(
+      "div",
+      { className: "result-list" },
+      completedTasks.map((task) =>
+        el(
+          "a",
+          {
+            className: "result-row",
+            attrs: {
+              href: taskHref(task.id),
+              "aria-label": `查看已完成路径：${task.title}`
+            }
+          },
+          [
+            icon("check", "result-row__check"),
+            el("span", {
+              className: "result-row__title",
+              text: task.title
+            }),
+            el("span", { className: "result-row__percent", text: "100%" })
+          ]
+        )
+      )
+    )
+  );
+
+  return section;
+}
+
+function renderEmptyJourney() {
+  return el(
+    "section",
+    {
+      className: "card empty-state empty-state--compact empty-journey",
       attrs: { "aria-labelledby": "empty-state-title" }
     },
     [
       el("div", { className: "empty-state__icon" }, [icon("layers")]),
       el("h2", {
         className: "empty-state__title",
-        text: "还没有学习任务",
+        text: "从第一条学习路径开始",
         attrs: { id: "empty-state-title" }
       }),
       el("p", {
         className: "empty-state__text",
-        text: "把任务拆成一层层小进程，逐级推进。所有数据只保存在本机。"
+        text: "新建路径从 0% 开始，添加步骤后开始计算进度。"
       }),
       el("div", { className: "button-row empty-state__actions" }, [
         el(
@@ -157,7 +416,7 @@ function renderEmptyState() {
             className: "button button--primary",
             attrs: { type: "button", "data-action": "create-task" }
           },
-          [icon("plus", "button__icon"), el("span", { text: "新建任务" })]
+          [icon("plus", "button__icon"), el("span", { text: "新建学习路径" })]
         )
       ])
     ]
@@ -167,17 +426,17 @@ function renderEmptyState() {
 function renderLocalNote() {
   return el("p", { className: "local-note" }, [
     icon("lock", "local-note__icon"),
-    el("span", { text: "数据仅保存在本机" })
+    el("span", { text: "离线运行 · 数据仅保存在本机" })
   ]);
 }
 
 function openCreateTask(app) {
   openNodeForm({
-    title: "新建学习任务",
+    title: "新建学习路径",
     submitLabel: "创建",
     onSubmit: (title) => app.actions.addRootTask(title),
     onSuccess: (task) => {
-      app.toast("学习任务已创建", { tone: "success" });
+      app.toast("学习路径已创建", { tone: "success" });
       app.refresh({ focusSelector: taskFocusSelector(task.id) });
     }
   });
@@ -185,12 +444,12 @@ function openCreateTask(app) {
 
 function openRenameTask(app, task) {
   openNodeForm({
-    title: "重命名任务",
+    title: "重命名路径",
     submitLabel: "保存",
     initialValue: task.title,
     onSubmit: (title) => app.actions.renameNode(task.id, title),
     onSuccess: () => {
-      app.toast("任务名称已更新", { tone: "success" });
+      app.toast("路径名称已更新", { tone: "success" });
       app.refresh({ focusSelector: taskFocusSelector(task.id) });
     }
   });
@@ -200,16 +459,16 @@ function openDeleteTask(app, task) {
   const descendants = countDescendants(task);
   const message =
     descendants > 0
-      ? `该任务下还有 ${descendants} 个下级小进程，将一并删除，且无法恢复。`
+      ? `该路径下还有 ${descendants} 个下级步骤，将一并删除，且无法恢复。`
       : "删除后无法恢复。";
 
   openConfirmDialog({
     title: `删除“${task.title}”？`,
     message,
-    confirmLabel: "删除任务",
+    confirmLabel: "删除路径",
     onConfirm: () => app.actions.deleteNode(task.id),
     onSuccess: () => {
-      app.toast("任务已删除");
+      app.toast("路径已删除");
       app.refresh();
     }
   });
@@ -220,12 +479,12 @@ function openTaskMenu(app, task) {
     title: task.title,
     actions: [
       {
-        label: "重命名任务",
+        label: "重命名路径",
         iconName: "edit",
         onSelect: () => openRenameTask(app, task)
       },
       {
-        label: "删除任务",
+        label: "删除路径",
         iconName: "trash",
         tone: "danger",
         onSelect: () => openDeleteTask(app, task)
@@ -237,10 +496,10 @@ function openTaskMenu(app, task) {
 async function openExport(app) {
   try {
     const result = await exportBackup(app.store.getState());
-    app.toast(
-      result.native ? "请选择备份保存位置" : "备份文件已下载",
-      { tone: "success", duration: 2800 }
-    );
+    app.toast(result.native ? "请选择备份保存位置" : "备份文件已下载", {
+      tone: "success",
+      duration: 2800
+    });
   } catch (error) {
     app.toast(error?.message ?? "导出失败，请重试。", {
       tone: "danger"
@@ -265,7 +524,7 @@ async function openImport(app) {
 
     openConfirmDialog({
       title: "导入备份？",
-      message: `将用备份中的 ${state.tasks.length} 个任务替换当前的 ${currentCount} 个任务，此操作无法撤销。`,
+      message: `将用备份中的 ${state.tasks.length} 条路径替换当前的 ${currentCount} 条路径，此操作无法撤销。`,
       confirmLabel: "导入",
       onConfirm: () => app.actions.importState(state),
       onSuccess: () => {
@@ -310,58 +569,47 @@ function openAppMenu(app) {
  */
 export function renderHome({ app }) {
   const tasks = app.store.getState().tasks;
+  const insights = summarizeJourney(tasks);
+  const activeTasks = tasks.filter((task) => {
+    const summary = summarizeNode(task, { isRoot: true });
+    return summary.mode === "empty-root" || summary.remaining > 0;
+  });
+  const completedTasks = tasks.filter((task) => {
+    const summary = summarizeNode(task, { isRoot: true });
+    return summary.mode !== "empty-root" && summary.remaining === 0;
+  });
   const page = el("section", {
     className: "page home-page",
     attrs: { "aria-labelledby": "home-title" }
   });
   const content = el("div", { className: "page-content" });
 
+  content.append(renderJourneyHero(insights), renderStats(insights));
+
   if (tasks.length === 0) {
-    content.append(renderEmptyState(), renderLocalNote());
+    content.append(renderEmptyJourney(), renderLocalNote());
   } else {
-    content.append(
-      el("div", { className: "section-head" }, [
-        el("h2", { className: "section-title", text: "全部任务" }),
-        el("span", {
-          className: "section-meta",
-          text: `${tasks.length} 个`
-        })
-      ]),
-      el(
-        "div",
-        { className: "task-list" },
-        tasks.map((task) =>
-          renderTaskCard(task, { sortable: tasks.length > 1 })
-        )
-      ),
-      renderLocalNote()
-    );
+    if (completedTasks.length > 0) {
+      content.append(renderResultsSection(completedTasks, insights));
+    }
+
+    content.append(renderPathSection(activeTasks), renderLocalNote());
   }
 
   page.append(renderAppBar(), content);
 
-  if (tasks.length > 0) {
-    page.append(
-      el(
-        "button",
-        {
-          className: "fab",
-          attrs: {
-            type: "button",
-            "data-action": "create-task",
-            "aria-label": "新建学习任务"
-          }
-        },
-        [icon("plus")]
-      )
-    );
-  }
-
-  if (tasks.length > 1) {
-    attachTaskSorting(content.querySelector(".task-list"), {
+  if (activeTasks.length > 1) {
+    attachTaskSorting(content.querySelector(".path-list"), {
       onReorder: (orderedIds) => {
         try {
-          app.actions.reorderRootTasks(orderedIds);
+          const allTasks = app.store.getState().tasks;
+          const activeIds = new Set(activeTasks.map((task) => task.id));
+          let cursor = 0;
+          const fullOrder = allTasks.map((task) =>
+            activeIds.has(task.id) ? orderedIds[cursor++] : task.id
+          );
+
+          app.actions.reorderRootTasks(fullOrder);
         } catch (error) {
           app.toast(error?.message ?? "排序保存失败。", {
             tone: "danger"

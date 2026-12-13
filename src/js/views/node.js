@@ -30,6 +30,10 @@ function leafButtonSelector(id) {
 }
 
 function statusChip(summary) {
+  if (summary.mode === "empty-root") {
+    return el("span", { className: "chip", text: "待规划" });
+  }
+
   if (summary.isComplete) {
     return el("span", { className: "chip chip--success", text: "已完成" });
   }
@@ -42,18 +46,18 @@ function statusChip(summary) {
 
 function progressMeta(summary) {
   if (summary.mode === "empty-root") {
-    return "暂无小进程，空任务按已完成显示";
+    return "暂无步骤，添加后开始计算进度";
   }
 
   if (summary.mode === "leaf") {
-    return summary.isComplete ? "末级小进程已完成" : "末级小进程未完成";
+    return summary.isComplete ? "这个步骤已完成" : "这个步骤还没完成";
   }
 
   if (summary.remaining === 0) {
-    return `全部完成 · 共 ${summary.total} 个末级步骤`;
+    return `全部完成 · 共 ${summary.total} 个步骤`;
   }
 
-  return `剩余 ${summary.remaining} 项 · 已完成 ${summary.completed}/${summary.total}`;
+  return `还剩 ${summary.remaining} 步 · 已完成 ${summary.completed}/${summary.total}`;
 }
 
 function renderMiniProgress(summary, label) {
@@ -156,7 +160,7 @@ function renderNodeRow(child) {
     ? child.done
       ? "已完成"
       : "未完成"
-    : `剩余 ${summary.remaining} 项 · 已完成 ${summary.completed}/${summary.total}`;
+    : `还剩 ${summary.remaining} 步 · 已完成 ${summary.completed}/${summary.total}`;
   const row = el("li", {
     className: `node-row${leaf ? " node-row--leaf" : " node-row--group"}${
       leaf && child.done ? " node-row--done" : ""
@@ -259,14 +263,14 @@ function renderLeafPanel(node, summary) {
       el("div", { className: "leaf-panel__copy" }, [
         el("h2", {
           className: "leaf-panel__title",
-          text: completed ? "这个小进程已完成" : "标记这个小进程为完成",
+          text: completed ? "这个步骤已完成" : "完成这个步骤",
           attrs: { id: "leaf-panel-title" }
         }),
         el("p", {
           className: "leaf-panel__text",
           text: completed
-            ? "取消完成后，父级进度会立即重新计算。"
-            : "完成后，父级进度会立即重新计算，不需要按顺序进行。"
+            ? "取消完成后，路径进度会立即重新计算。"
+            : "完成后，路径进度会立即点亮，不需要按顺序进行。"
         })
       ]),
       el(
@@ -283,7 +287,7 @@ function renderLeafPanel(node, summary) {
         },
         [
           icon(completed ? "close" : "check", "button__icon"),
-          el("span", { text: completed ? "取消完成" : "标记完成" })
+          el("span", { text: completed ? "取消完成" : "点亮这一步" })
         ]
       )
     ]
@@ -298,19 +302,15 @@ function renderEmptyRootCard() {
       attrs: { "aria-labelledby": "node-empty-title" }
     },
     [
-      el(
-        "div",
-        { className: "empty-state__icon empty-state__icon--success" },
-        [icon("check")]
-      ),
+      el("div", { className: "empty-state__icon" }, [icon("layers")]),
       el("h2", {
         className: "empty-state__title",
-        text: "已完成 · 暂无小进程",
+        text: "等待添加步骤",
         attrs: { id: "node-empty-title" }
       }),
       el("p", {
         className: "empty-state__text",
-        text: "顶层空任务按已完成显示。添加第一个小进程后，进度会重新计算。"
+        text: "新建路径从 0% 开始。添加第一个步骤后，进度会开始计算。"
       })
     ]
   );
@@ -326,12 +326,12 @@ function renderFlowSection(context) {
     el("div", { className: "section-head" }, [
       el("h2", {
         className: "section-title",
-        text: "学习流程",
+        text: "路径步骤",
         attrs: { id: "flow-title" }
       }),
       el("span", {
         className: "section-meta",
-        text: `${context.node.children.length} 个直接子项`
+        text: `${context.node.children.length} 个步骤`
       })
     ]),
     el(
@@ -353,7 +353,7 @@ function renderAddButton(primary = true) {
       } button--block`,
       attrs: { type: "button", "data-action": "add-child" }
     },
-    [icon("plus", "button__icon"), el("span", { text: "添加小进程" })]
+    [icon("plus", "button__icon"), el("span", { text: "添加步骤" })]
   );
 }
 
@@ -374,7 +374,7 @@ function renderMissingNode() {
     el("div", { className: "appbar__center" }, [
       el("h1", {
         className: "appbar__title",
-        text: "任务不存在",
+        text: "路径不存在",
         attrs: { id: "missing-title" }
       })
     ]),
@@ -385,7 +385,7 @@ function renderMissingNode() {
       el("div", { className: "empty-state__icon" }, [icon("layers")]),
       el("p", {
         className: "empty-state__text",
-        text: "该任务可能已被删除，或链接中的节点 ID 无效。"
+        text: "该路径可能已被删除，或链接中的节点 ID 无效。"
       }),
       el("div", { className: "button-row empty-state__actions" }, [
         el(
@@ -411,14 +411,14 @@ function openAddChild(app, context) {
       : "";
 
   openNodeForm({
-    title: "添加小进程",
+    title: "添加步骤",
     submitLabel: "添加",
     context: `添加到“${context.node.title}”`,
     initialValue: "",
     note,
     onSubmit: (title) => app.actions.addChild(context.node.id, title),
     onSuccess: (child) => {
-      app.toast("小进程已添加", { tone: "success" });
+      app.toast("步骤已添加", { tone: "success" });
       app.refresh({ focusSelector: rowFocusSelector(child.id) });
     }
   });
@@ -432,7 +432,7 @@ function openRenameNode(app, targetContext, currentContext) {
       : rowFocusSelector(targetContext.node.id);
 
   openNodeForm({
-    title: isRoot ? "重命名任务" : "重命名小进程",
+    title: isRoot ? "重命名路径" : "重命名步骤",
     submitLabel: "保存",
     initialValue: targetContext.node.title,
     onSubmit: (title) =>
@@ -451,10 +451,10 @@ function openRenameNode(app, targetContext, currentContext) {
 
 function openDeleteNode(app, targetContext, currentContext) {
   const descendants = countDescendants(targetContext.node);
-  const label = targetContext.isRoot ? "任务" : "小进程";
+  const label = targetContext.isRoot ? "路径" : "步骤";
   const message =
     descendants > 0
-      ? `该${label}下还有 ${descendants} 个下级小进程，将一并删除，且无法恢复。`
+      ? `该${label}下还有 ${descendants} 个下级步骤，将一并删除，且无法恢复。`
       : "删除后无法恢复。";
 
   openConfirmDialog({
@@ -479,7 +479,7 @@ function openDeleteNode(app, targetContext, currentContext) {
 }
 
 function openNodeMenu(app, targetContext, currentContext) {
-  const label = targetContext.isRoot ? "任务" : "小进程";
+  const label = targetContext.isRoot ? "路径" : "步骤";
 
   openActionSheet({
     title: targetContext.node.title,
@@ -568,18 +568,21 @@ export function renderNode({ app, nodeId }) {
     "section",
     {
       className: "card node-progress-card",
-      attrs: { "aria-label": "学习进度" }
+      attrs: { "aria-label": "路径进度" }
     },
     [
       el("div", { className: "node-progress-card__head" }, [
-        el("span", {
-          className: "node-progress-card__label",
-          text: "学习进度"
-        }),
+        el("div", { className: "node-progress-card__labels" }, [
+          el("p", { className: "section-eyebrow", text: "路径进度" }),
+          el("div", { className: "node-progress-card__value" }, [
+            String(context.summary.percent),
+            el("small", { text: "%" })
+          ])
+        ]),
         statusChip(context.summary)
       ]),
       renderProgress(context.summary, {
-        label: `${context.node.title} 的学习进度`,
+        label: `${context.node.title} 的路径进度`,
         metaLeft: progressMeta(context.summary)
       })
     ]

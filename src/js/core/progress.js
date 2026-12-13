@@ -22,8 +22,8 @@ export function summarizeNode(node, { isRoot = false } = {}) {
       total: 0,
       completed: 0,
       remaining: 0,
-      percent: 100,
-      isComplete: true,
+      percent: 0,
+      isComplete: false,
       mode: "empty-root"
     };
   }
@@ -34,8 +34,8 @@ export function summarizeNode(node, { isRoot = false } = {}) {
         total: 0,
         completed: 0,
         remaining: 0,
-        percent: 100,
-        isComplete: true,
+        percent: 0,
+        isComplete: false,
         mode: "empty-root"
       };
     }

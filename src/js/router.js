@@ -153,9 +153,9 @@ export function createRouter({ mount, routes, fallback, onRouteChange } = {}) {
 
     mount.replaceChildren(view);
 
-    const pageTitle = route?.title ?? "学习任务";
+    const pageTitle = route?.title ?? "学习路径";
     document.title =
-      pageTitle === "学习任务" ? pageTitle : `${pageTitle} · 学习任务`;
+      pageTitle === "学习路径" ? pageTitle : `${pageTitle} · 学习路径`;
 
     window.scrollTo({ top: 0, behavior: "auto" });
 
