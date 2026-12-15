@@ -77,18 +77,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-.journey-hero::after {
-  position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
-  width: 8rem;
-  height: 8rem;
-  border: 1px solid rgba(125, 161, 255, 0.16);
-  border-radius: 50%;
-  content: "";
-  pointer-events: none;
-}
-
 .journey-hero__copy {
   position: relative;
   z-index: 1;
@@ -126,21 +114,39 @@
   height: 7.2rem;
   place-items: center;
   border-radius: 50%;
+}
+
+.completion-ring::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   background: conic-gradient(
     var(--color-primary-strong) calc(var(--value) * 1%),
-    var(--color-ring-track) 0
+    rgba(148, 163, 184, 0.2) 0
+  );
+  content: "";
+  pointer-events: none;
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 0.36rem),
+    #000 calc(100% - 0.28rem)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 0.36rem),
+    #000 calc(100% - 0.28rem)
   );
 }
 
 .completion-ring__inner {
   position: absolute;
-  inset: 0.34rem;
+  inset: 0;
   z-index: 1;
   display: grid;
   place-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 0;
   border-radius: 50%;
-  background: #0b111b;
+  background: transparent;
   text-align: center;
 }
 
@@ -940,7 +946,7 @@ body.is-sorting .path-card:not(.sort-ghost) {
   }
 
   .completion-ring__inner {
-    inset: 0.3rem;
+    inset: 0;
   }
 
   .completion-ring__value {

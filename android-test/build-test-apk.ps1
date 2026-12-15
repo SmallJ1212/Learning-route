@@ -80,8 +80,8 @@ Write-Output "Linking APK resources and assets..."
   --auto-add-overlay `
   --min-sdk-version 23 `
   --target-sdk-version 34 `
-  --version-code 8 `
-  --version-name 0.4.3
+  --version-code 9 `
+  --version-name 0.4.4
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 Write-Output "Dexing Java classes..."
