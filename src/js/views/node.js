@@ -270,7 +270,7 @@ function renderLeafPanel(node, summary) {
           className: "leaf-panel__text",
           text: completed
             ? "取消完成后，路径进度会立即重新计算。"
-            : "完成后，路径进度会立即点亮，不需要按顺序进行。"
+            : "完成后，路径进度会立即更新，不需要按顺序进行。"
         })
       ]),
       el(
@@ -287,7 +287,7 @@ function renderLeafPanel(node, summary) {
         },
         [
           icon(completed ? "close" : "check", "button__icon"),
-          el("span", { text: completed ? "取消完成" : "点亮这一步" })
+          el("span", { text: completed ? "取消完成" : "标记完成" })
         ]
       )
     ]

@@ -39,8 +39,6 @@ export function findNextStep(root) {
 export function summarizeJourney(tasks) {
   let completedPaths = 0;
   let emptyPaths = 0;
-  let totalSteps = 0;
-  let completedSteps = 0;
 
   for (const task of tasks) {
     const summary = summarizeNode(task, { isRoot: true });
@@ -49,9 +47,6 @@ export function summarizeJourney(tasks) {
       emptyPaths += 1;
       continue;
     }
-
-    totalSteps += summary.total;
-    completedSteps += summary.completed;
 
     if (summary.remaining === 0) {
       completedPaths += 1;
@@ -63,9 +58,9 @@ export function summarizeJourney(tasks) {
     activePaths: tasks.length - completedPaths,
     completedPaths,
     emptyPaths,
-    totalSteps,
-    completedSteps,
     overallPercent:
-      totalSteps === 0 ? 0 : Math.round((completedSteps / totalSteps) * 100)
+      tasks.length === 0
+        ? 0
+        : Math.round((completedPaths / tasks.length) * 100)
   };
 }

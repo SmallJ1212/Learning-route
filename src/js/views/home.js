@@ -70,9 +70,9 @@ function renderAppBar() {
   ]);
 }
 
-function renderOverallRing(percent, hasSteps) {
+function renderOverallRing(percent) {
   const ring = el("div", {
-    className: `completion-ring${hasSteps && percent === 100 ? " is-complete" : ""}`,
+    className: "completion-ring",
     attrs: {
       role: "img",
       "aria-label": `总完成度 ${percent}%`
@@ -114,10 +114,10 @@ function renderJourneyHero(insights) {
       }),
       el("p", {
         className: "journey-hero__meta",
-        text: `${insights.totalPaths} 条路径 · ${insights.totalSteps} 个步骤`
+        text: `共 ${insights.totalPaths} 条路径，已完成 ${insights.completedPaths} 条路径`
       })
     ]),
-    renderOverallRing(insights.overallPercent, insights.totalSteps > 0)
+    renderOverallRing(insights.overallPercent)
   ]);
 }
 
@@ -144,11 +144,10 @@ function renderStats(insights) {
     },
     [
       renderStatTile("进行中", insights.activePaths, " 条"),
-      renderStatTile("已完成", insights.completedPaths, " 条"),
       renderStatTile(
-        "已点亮",
-        insights.completedSteps,
-        ` / ${insights.totalSteps}`,
+        "已完成路径",
+        insights.completedPaths,
+        ` / ${insights.totalPaths}`,
         true
       )
     ]
@@ -327,7 +326,7 @@ function renderPathSection(tasks) {
   );
 }
 
-function renderResultsSection(completedTasks, insights) {
+function renderResultsSection(completedTasks) {
   const section = el("section", {
     className: "results-section",
     attrs: { "aria-labelledby": "results-title" }
@@ -358,10 +357,6 @@ function renderResultsSection(completedTasks, insights) {
   }
 
   section.append(
-    el("p", {
-      className: "results-summary",
-      text: `已完成 ${completedTasks.length} 条路径 · 点亮 ${insights.completedSteps} 个步骤`
-    }),
     el(
       "div",
       { className: "result-list" },
@@ -590,7 +585,7 @@ export function renderHome({ app }) {
     content.append(renderEmptyJourney(), renderLocalNote());
   } else {
     if (completedTasks.length > 0) {
-      content.append(renderResultsSection(completedTasks, insights));
+      content.append(renderResultsSection(completedTasks));
     }
 
     content.append(renderPathSection(activeTasks), renderLocalNote());
